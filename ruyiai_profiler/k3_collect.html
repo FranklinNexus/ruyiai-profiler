@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>录制 · RuyiAI Profiler</title>
+  <link rel="icon" type="image/svg+xml" href="/k3_mark.svg">
+  <link rel="stylesheet" href="/k3_live.css">
+  <link rel="stylesheet" href="/k3_collect.css">
+  <script type="module" src="/k3_collect.js"></script>
+</head>
+<body class="collect">
+<header class="mast"><div class="shell mast-inner">
+  <a class="brand" href="/collect" aria-label="RuyiAI Profiler"><img src="/k3_mark.svg" width="34" height="26" alt=""><b>RuyiAI</b> Profiler</a>
+  <nav class="workspace-nav" aria-label="工作区">
+    <a href="/collect" aria-current="page">录制</a>
+    <a href="/program">分析</a>
+  </nav>
+  <span id="recorder-state" role="status">正在连接本机录制器…</span>
+</div></header>
+<main class="shell">
+  <p id="connection-error" class="failure" role="alert" hidden></p>
+  <div class="workspace">
+    <form id="collect-form" autocomplete="off" method="post">
+      <div class="section-head">
+        <h1>在 K3 上录制</h1>
+        <div class="host" title="已配置的目标机器，提交时才会连接">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></svg>
+          <span>SSH 目标</span> <strong id="host">读取中…</strong>
+        </div>
+      </div>
+      <div class="command-heading">
+        <label for="command">运行命令</label>
+        <button id="clear-command" type="button" hidden>清空</button>
+      </div>
+      <textarea id="command" rows="3" placeholder="粘贴在 K3 上运行的 Python 脚本命令"
+                required spellcheck="false" autocapitalize="off" autocomplete="off"
+                aria-describedby="command-help command-error"></textarea>
+      <p class="hint" id="command-help">K3 专用 Python 3.13 · 工作目录：SSH 主目录</p>
+      <p id="command-error" role="alert"></p>
+      <div id="preview" hidden>
+        <div class="preview-line"><span>脚本</span><code id="preview-script"></code></div>
+        <div class="preview-line" id="preview-args"><span>参数</span><div id="tokens"></div></div>
+      </div>
+      <span id="parse-state" class="sr-only" role="status"></span>
+      <details class="settings">
+        <summary>运行设置 <span id="defaults"></span></summary>
+        <label class="check"><input type="checkbox" id="blocks"><span>原内核分块计时</span></label>
+        <p class="hint">记录每个计算块的线程和起止时间。插桩会影响耗时。</p>
+        <div id="counter-option" hidden>
+          <label class="check"><input type="checkbox" id="counters"><span>同时记录工作线程的周期和指令数</span></label>
+          <p class="hint">逐块读取硬件计数器，开销较大。仅用于诊断，不能分出读取和乘加的用时。</p>
+        </div>
+        <label class="check"><input type="checkbox" id="auto"><span>允许 Triton-RISCV 调用 panel32 矩乘库</span></label>
+        <p class="hint">默认执行原内核。勾选后仅匹配的 K3 矩乘会调用预编译库。</p>
+        <div class="options">
+          <div>
+            <label for="threads">CPU 线程数</label>
+            <select id="threads" aria-describedby="thread-help"><option value="0">运行时默认</option><option value="8">8 线程</option></select>
+          </div>
+          <div>
+            <label for="pairs">整进程计时</label>
+            <select id="pairs" aria-describedby="timing-help">
+              <option value="0">关闭</option><option value="2">2 组对照</option>
+              <option value="4">4 组对照</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint" id="timing-help">每组分别关闭和启用矩乘专项优化，各运行一次完整脚本。</p>
+      </details>
+      <p class="hint" id="thread-help" role="status" hidden></p>
+      <p id="breakdown"></p>
+      <label id="confirmation" class="check" hidden>
+        <input type="checkbox" id="confirm"><span id="confirm-text"></span>
+      </label>
+      <p id="error" role="alert"></p>
+      <div class="start">
+        <button id="submit" type="submit" disabled>开始录制</button>
+        <span id="run-count" aria-live="polite">执行 1 次脚本</span>
+      </div>
+    </form>
+    <section class="history" aria-labelledby="history-title">
+      <div class="section-head"><h2 id="history-title">录制结果</h2>
+        <a href="/program?open=folder" class="folder"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v3M3 19l3-8h17l-3 8H3Z"/></svg>导入已有录制</a>
+      </div>
+      <p id="progress" role="status"></p>
+      <p id="history-error" role="alert"></p>
+      <span id="announcement" class="sr-only" role="status"></span>
+      <div id="jobs"></div>
+      <div class="empty" id="empty" hidden>
+        <svg width="38" height="34" viewBox="0 0 38 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2" y="3" width="34" height="28" rx="3"/><path d="M2 10h34M9 16h8m5 0h6M14 20h10m-15 5h4m6 0h9"/></svg>
+        <p>暂无录制结果</p>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

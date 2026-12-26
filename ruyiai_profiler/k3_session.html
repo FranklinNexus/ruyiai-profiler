@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>已导入的计时记录 · RuyiAI Profiler</title>
+  <link rel="stylesheet" href="/k3_live.css">
+  <link rel="icon" href="/k3_mark.svg">
+</head>
+<body>
+  <header class="mast"><div class="shell mast-inner">
+    <a class="brand" href="/collect"><img src="/k3_mark.svg" width="34" alt=""><b>RuyiAI</b> Profiler</a>
+    <a href="/collect">录制</a><a href="/program">分析</a>
+  </div></header>
+  <main class="shell">
+    <h1>已导入的计时记录</h1>
+    <p id="result" role="status">正在读取所选记录…</p>
+    <div id="actions" hidden>
+      <button type="button">在 Perfetto 打开时间线</button>
+      <a download>下载计时摘要</a>
+    </div>
+    <p id="error" role="alert"></p>
+  </main>
+  <script type="module">
+    import {openK3Trace} from '/k3_perfetto.js';
+    const result = document.querySelector('#result');
+    const error = document.querySelector('#error');
+    try {
+      const {sessions} = await (await fetch('/api/state')).json();
+      const selected = sessions.find(row => row.source === 'imported');
+      if (!selected) throw Error();
+      const base = '/api/runs/'+selected.id+'/';
+      const response = await fetch(base+'summary.json');
+      if (!response.ok) throw Error();
+      const {pairs,layout,median_ns,shape_mnk} = await response.json();
+      const ms = n => (n / 1e6).toFixed(3)+' ms';
+      result.textContent = shape_mnk.join(' × ')+' · '+pairs+' 组完整调用中位数：b1 '+ms(median_ns.b1)+'，'+layout+' '+ms(median_ns.our);
+      document.querySelector('#actions a').href = base+'summary.json';
+      document.querySelector('button').onclick = () => openK3Trace(base+'review.pftrace','K3').catch(() => {
+        error.textContent = '时间线打开失败，请检查浏览器的弹窗设置。';
+      });
+      document.querySelector('#actions').hidden = false;
+    } catch {result.textContent = '读取失败，请重新指定完整的录制文件。';}
+  </script>
+</body>
+</html>

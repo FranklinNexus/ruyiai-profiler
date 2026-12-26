@@ -1,0 +1,11 @@
+RuyiAI Profiler
+Copyright 2026 RuyiAI Profiler contributors
+
+This independent distribution includes Perfetto UI v59.1 from Google and the
+Perfetto contributors. See perfetto/LICENSE for upstream attribution and terms.
+
+The logo symbol in ruyiai_profiler/k3_mark.svg is adapted from the RuyiAI-Stack
+website artwork by removing the wordmarks. See ruyiai_profiler/k3_brand_LICENSE.
+No endorsement or right to use third-party trademarks is implied.
+
+See THIRD_PARTY.md for additional references.

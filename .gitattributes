@@ -1,0 +1,6 @@
+* -text
+*.wasm binary
+*.woff2 binary
+*.png binary
+perfetto/** linguist-vendored=true
+notices/** linguist-vendored=true

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>性能分析 · RuyiAI Profiler</title>
+  <link rel="icon" type="image/svg+xml" href="/k3_mark.svg">
+  <link rel="stylesheet" href="/k3_live.css">
+  <link rel="stylesheet" href="/k3_program.css">
+  <script type="module" src="/k3_program.js"></script>
+</head>
+<body class="program">
+<header class="mast"><div class="shell mast-inner">
+  <a class="brand" href="/collect" aria-label="RuyiAI Profiler"><img src="/k3_mark.svg" width="34" height="26" alt=""><b>RuyiAI</b> Profiler</a>
+  <nav class="workspace-nav" aria-label="工作区">
+    <a href="/collect">录制</a>
+    <a href="/program" aria-current="page">分析</a>
+  </nav>
+</div></header>
+<main class="shell">
+  <section class="intro">
+    <div><h1 id="program-name">录制结果</h1>
+      <p id="platform" class="specs" hidden></p>
+    </div>
+    <div class="actions">
+      <input type="file" webkitdirectory multiple id="folder" hidden>
+      <a href="/collect" id="new-recording">录制新命令</a>
+      <button id="choose" type="button">导入已有录制</button>
+      <input id="phase-file" type="file" accept=".json,application/json" hidden>
+      <button id="choose-phase" type="button" title="循环计时、同输入复测或 K3 矩乘对照 JSON" hidden>导入阶段计时或对照</button>
+      <button id="phase-export" type="button" hidden>导出报告</button>
+      <button id="phase-trace" type="button" hidden>Perfetto ↗</button>
+      <button id="back-to-list" type="button" hidden>返回录制列表</button>
+      <button id="perfetto" type="button" hidden>Perfetto ↗</button>
+    </div>
+  </section>
+  <p id="export-message" role="status" hidden></p>
+  <p id="error" role="alert"></p>
+  <p id="timing-notice" class="scope" role="status" hidden></p>
+  <p id="progress" role="status">正在核验录制…</p>
+  <iframe id="phase-view" title="阶段计时或对照" sandbox="allow-same-origin" hidden></iframe>
+  <section id="empty" hidden>
+    <p id="folder-help" hidden>选择含 <code>run.json</code>、<code>trace.pftrace</code> 和 <code>artifacts/</code> 的诊断目录。</p>
+    <p id="available-status" role="status"></p>
+    <div id="available"></div>
+  </section>
+  <div id="report" hidden>
+    <details class="identity" id="identity">
+      <summary><strong id="source-label"></strong><span id="verification"></span><span id="scope-label"></span><span>运行环境与文件</span></summary>
+      <p id="recording"></p>
+      <dl id="environment"></dl>
+    </details>
+    <details id="comparisons" hidden><summary>独立计时与优化对照</summary>
+    <section id="routes" class="launches" hidden aria-labelledby="routes-title">
+      <h2 id="routes-title">同输入优化对照 · 预热后计时</h2>
+      <p class="scope" id="route-input"></p>
+      <div class="time-metrics" id="route-stats"></div>
+      <p class="scope" id="route-order"></p>
+      <p class="scope">独立计时，不含校验和采集。</p>
+    </section>
+    <section id="timing" class="launches" hidden aria-labelledby="timing-title">
+      <div class="section-head"><h2 id="timing-title">完整进程对照</h2><button id="process-trace" type="button">查看计时轨迹 ↗</button></div>
+      <p class="scope">独立计时 · 含导入与输出校验</p>
+      <div class="time-metrics" id="process-stats"></div>
+      <details class="notes"><summary>计时范围</summary>
+      <p class="scope" id="pairing"></p>
+      <p class="scope">开启仅表示请求优化，计时进程未单独记录实际执行文件。</p></details>
+    </section>
+    <section class="launches" id="attention" aria-labelledby="attention-title" hidden>
+      <div class="section-head">
+        <h2 id="attention-title">Attention 优化对照 · FP32</h2>
+        <button type="button" id="warm-trace">查看热调用轨迹 ↗</button>
+      </div>
+      <p class="scope" id="warm-scope"></p>
+      <table id="warm-table" aria-labelledby="attention-title" aria-describedby="warm-scope warm-notes">
+        <thead><tr>
+          <th scope="col">输入 <small>B × H × S × D</small></th>
+          <th scope="col">掩码</th>
+          <th scope="col">原版 <small>µs</small></th>
+          <th scope="col">直接写回 <small>µs · 相对原版</small></th>
+          <th scope="col">候选 <small>µs · 相对原版</small></th>
+          <th scope="col">路径 <small>源码判断</small></th>
+          <th scope="col">候选 <small>相对直接写回</small></th>
+          <th scope="col">调用 <small>独立录制</small></th>
+        </tr></thead>
+        <tbody id="warm-rows"></tbody>
+      </table>
+      <details class="notes"><summary>方法与覆盖范围</summary>
+      <p class="scope" id="warm-notes">直接写回省去了中间拷贝。按候选源码，序列长度和头维度都不超过 32 时融合打分、归一化和加权求和，否则回退到直接写回。</p>
+      <p class="scope" id="warm-coverage"></p></details>
+    </section>
+    </details>
+    <details id="diagnostic">
+      <summary>完整时间线与构建开销 <span id="timing-summary"></span></summary>
+      <div id="job-time" hidden></div>
+      <div id="clock-key"></div>
+      <div id="clock-track" role="group"></div>
+      <div id="clock-axis" aria-hidden="true"></div>
+      <details id="timings"><summary>区间统计</summary><div id="breakdown"></div></details>
+    </details>
+    <section class="launches" id="launch-list" aria-labelledby="list-title">
+      <div class="section-head">
+        <h2 id="list-title" tabindex="-1">调用耗时</h2>
+        <span class="muted" id="counts" role="status"></span>
+        <span class="muted" id="common-path" hidden></span>
+        <div id="path-switch" role="group" aria-label="执行路径" hidden></div>
+        <input type="search" id="launch-filter" autocomplete="off" spellcheck="false" aria-controls="rows" maxlength="200"
+          aria-label="按编号、内核、尺寸、执行路径或编译标识筛选"
+          placeholder="编号、尺寸或内核名称">
+      </div>
+      <p id="metric-scope"></p>
+      <div id="case-filter" hidden>
+        <span id="case-label"></span>
+        <button type="button" id="clear-case" aria-controls="rows">清除筛选</button>
+      </div>
+      <div class="columns labels" aria-hidden="true">
+        <span>编号</span><span class="kernel">Triton 内核</span><span class="shape">M × N × K</span>
+        <span class="name">执行实现</span>
+        <span class="number cost" id="cost-label"></span><span id="scale"></span><span></span>
+      </div>
+      <div id="rows" role="group" aria-label="调用列表"></div>
+      <p class="scope" id="no-launches" hidden>未找到匹配项，清除筛选后重试。</p>
+    </section>
+    <section id="inspector" aria-labelledby="launch-title">
+      <div class="section-head">
+        <h2 id="launch-title" tabindex="-1"></h2><span id="launch-inputs" hidden></span>
+        <a href="#launch-list" id="return-list">返回调用列表 ↑</a>
+      </div>
+      <div id="launch-key"></div>
+      <div id="launch-track" class="track" role="img"></div>
+      <p id="repeat-status"></p>
+      <details id="launch-info"><summary>调用详情 <span id="configuration"></span></summary>
+        <p id="phase-scope"></p>
+        <p id="selection-note" hidden></p>
+      </details>
+      <section id="grid-view" hidden aria-label="计算块时间线"></section>
+      <section id="loop-plan" hidden aria-label="读取与乘加循环">
+        <div class="op-head"><h3>读取与乘加循环</h3><span id="loop-status"></span></div>
+        <div id="loop-lines"></div>
+        <details id="loop-how" hidden><summary>如何采集阶段耗时</summary>
+          <p>在已配置新版的个人 K3 账号中，把原脚本路径和参数接在命令末尾。只运行可信脚本。<span id="loop-rounds"></span></p>
+          <code id="loop-command"></code>
+          <p>将生成的 JSON 取回本机，在<a href="/program?open=phases" target="_blank" rel="noopener">分析页</a>选择「导入阶段计时或对照」。</p>
+        </details>
+      </section>
+      <section id="kernel-evidence" aria-labelledby="operations-title">
+        <div class="op-head">
+          <h3 id="operations-title">汇编指令位置</h3>
+          <span id="op-scope"></span>
+          <details id="pmu" hidden>
+            <summary>录制后探测</summary>
+            <p>脚本返回后在调用线程单独探测。结果仅反映计数器能否读到数值。</p>
+            <dl id="probe-values"></dl>
+          </details>
+        </div>
+        <div id="operation-list" role="group" aria-label="定位实际执行文件中的指令"></div>
+        <details id="op-context" hidden>
+          <summary></summary>
+          <p>显示前 16 行到后续首处存储，最多向后 96 行。仅列匹配的操作，点击查看完整汇编。</p>
+          <div></div>
+        </details>
+        <p id="op-note" role="status"></p>
+      </section>
+      <section class="pane" id="source-pane" aria-label="执行源码">
+        <div class="pane-head"><h3>源码</h3><span id="source-file"></span>
+          <input id="source-input" type="file" accept=".py" hidden>
+          <button type="button" id="source-link" title="仅在当前页面读取，不上传，不执行">关联本机 .py</button>
+        </div>
+        <p id="source-message" role="status"></p>
+        <div id="source-links" class="switches" hidden></div>
+        <div id="source-view"></div>
+      </section>
+      <details id="code-detail"><summary>编译过程与实际执行汇编</summary>
+      <div class="panes">
+        <article class="pane">
+          <div class="pane-head">
+            <h3 id="compiled-title">原始编译对象</h3><code id="compiled-id"></code>
+            <span id="compilation" hidden>Compile ID <code id="compile-id"></code></span>
+          </div>
+          <div class="switches" id="ir-switch" role="group" aria-label="Compiled artifact">
+            <button type="button" data-kind="ttir">Triton IR</button>
+            <button type="button" data-kind="ttsharedir">Shared MLIR</button>
+            <button type="button" data-kind="llir">LLVM IR</button>
+            <button type="button" data-kind="isa">目标汇编</button>
+          </div>
+          <div id="compiled-view"></div>
+        </article>
+        <article class="pane">
+          <div class="pane-head"><h3 id="executed-title">实际执行对象</h3><code id="executed-id"></code></div>
+          <div class="switches isa-title">反汇编 <span>· 高亮静态匹配位置，未采集指令耗时</span></div>
+          <div id="executed-view"></div>
+        </article>
+      </div>
+      </details>
+    </section>
+    <footer class="exports">
+      <button id="export-review" type="button" hidden>导出完整报告</button>
+      <div class="operator-export">
+        <button type="button" id="report-one">导出当前调用</button>
+        <span id="report-status" role="status"></span>
+      </div>
+      <a id="trace" download="trace.pftrace">下载轨迹 (.pftrace)</a>
+      <details id="folder-export" hidden><summary>导出报告（命令行）</summary>
+        <p class="scope">在解压目录运行，PATH_TO_RECORDING 为本地录制目录。</p>
+        <code id="folder-command"></code>
+      </details>
+    </footer>
+  </div>
+</main>
+<template id="artifact">
+  <div class="listing"><pre tabindex="0"><code></code></pre></div>
+  <footer><span></span><a download>下载</a></footer>
+</template>
+</body>
+</html>
