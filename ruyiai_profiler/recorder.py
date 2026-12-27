@@ -6,8 +6,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-VERSION = "0.5.0rc19"
+VERSION = "0.5.0rc20"
 COMMANDS = {
+    "compiler":"Record your own Triton script or compare two CPU environments",
     "open":"Record your script or open a saved recording",
     "check":"Check SSH access and the selected K3 build without launching kernels",
     "inspect":"Verify a saved session offline",
@@ -30,6 +31,9 @@ def main(argv=None):
     parser.add_argument("command", choices=COMMANDS)
     task = parser.parse_args(args[:1]).command
     del args[:1]
+    if task == "compiler":
+        from .compiler_cli import main as compiler
+        return compiler(args)
     if task == "loops":
         from .k3_loops import main as loops
         return loops(args)

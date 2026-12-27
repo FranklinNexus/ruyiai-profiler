@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ruyiai-profiler"
+version = "0.5.0rc20"
+description = "Triton CPU diagnostics, paired comparisons and offline Perfetto viewer"
+requires-python = ">=3.10"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY.md"]
+
+[project.urls]
+Repository = "https://github.com/FranklinNexus/ruyiai-profiler"
+Documentation = "https://github.com/FranklinNexus/ruyiai-profiler/blob/main/docs/COMPILER.md"
+
+[project.scripts]
+ruyi-profiler = "ruyiai_profiler.recorder:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = [
+  "ruyiai_profiler", "ruyiai_profiler.k3", "ruyiai_profiler.board_setup",
+  "ruyiai_profiler.perfetto", "ruyiai_profiler.notices", "ruyiai_profiler.docs"
+]
+
+[tool.setuptools.package-dir]
+"ruyiai_profiler.board_setup" = "deploy"
+"ruyiai_profiler.perfetto" = "perfetto"
+"ruyiai_profiler.notices" = "notices"
+"ruyiai_profiler.docs" = "docs"
+
+[tool.setuptools.package-data]
+ruyiai_profiler = ["*.html", "*.css", "*.js", "k3_mark.svg", "k3_brand_LICENSE"]
+"ruyiai_profiler.board_setup" = ["k3_setup_assets/*", "k3_triton39/*"]
+"ruyiai_profiler.perfetto" = ["*", "**/*"]
+"ruyiai_profiler.notices" = ["*.txt", "README.md"]
+"ruyiai_profiler.docs" = ["*.md"]

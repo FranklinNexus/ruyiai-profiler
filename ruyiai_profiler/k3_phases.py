@@ -73,6 +73,9 @@ def render(payload):
 def comparison_page(payload):
     """Return the offline report and the scope of its recorded timestamps."""
     sample = json.loads(payload, object_pairs_hook=_unique)
+    if isinstance(sample, dict) and sample.get("schema") == "ruyi.compiler.compare.v1":
+        from .compiler_report import render
+        return render(sample).encode("utf-8"), "calls"
     if k3_baseline.supports(sample):
         return k3_baseline.render(sample, payload, HEAD), None
     if k3_baseline.supports_session(sample):
@@ -88,6 +91,9 @@ def comparison_page(payload):
 def comparison_trace(payload):
     """Project only intervals with recorded endpoints onto the original clock."""
     sample = json.loads(payload, object_pairs_hook=_unique)
+    if isinstance(sample, dict) and sample.get("schema") == "ruyi.compiler.compare.v1":
+        from .compiler_report import trace
+        return trace(sample)
     if k3_baseline.supports(sample):
         raise ValueError("Durations alone do not define a timeline")
     if k3_baseline.supports_session(sample):

@@ -1157,7 +1157,7 @@ byId('phase-file').onchange = async event => {
     phaseView.hidden = byId('back-to-list').hidden = false;
     phaseView.srcdoc = page;
   } catch {
-    error.textContent = '文件未通过校验。请使用阶段计时、同输入复测或 K3 矩乘对照 JSON。' +
+    error.textContent = '文件未通过校验。请使用编译器对照、阶段计时、同输入复测或 K3 矩乘对照 JSON。' +
       (phaseView.hidden ? '' : '仍显示上一次导入的对照。');
   } finally {
     byId('back-to-list').disabled = byId('choose').disabled = byId('choose-phase').disabled = false;

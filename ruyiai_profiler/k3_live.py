@@ -281,6 +281,10 @@ def serve(host, remote_dir, output_dir, perfetto_dir, port=8796, open_browser=Fa
             if not self.local():
                 return self.send_error(403)
             route = unquote(urlsplit(self.path).path)
+            if route in ("/compiler", "/compiler/"):
+                return self.asset(MODULES / "k3_compiler.html")
+            if route in ("/compiler/commands.js", "/commands.js"):
+                return self.asset(MODULES / "k3_compiler.js")
             if offline and route in ("/", "/collect", "/collect/", "/k3", "/k3/"):
                 return self.reply(b'<meta charset="utf-8"><title>RuyiAI Profiler</title>'
                                   b'<h1>Offline analysis</h1><a href="/program?open=phases">Open analysis</a>'

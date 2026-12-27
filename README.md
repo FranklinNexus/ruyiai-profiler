@@ -1,12 +1,20 @@
 # RuyiAI Profiler
 
-[打开在线分析](https://franklinnexus.github.io/ruyiai-profiler-demo/) · [录制自己的程序](docs/K3_RECORDER.md) · [配置 K3](docs/K3_BOARD_SETUP.md) · [网站源码](https://github.com/FranklinNexus/ruyiai-profiler-demo)
+[分析自己的 Triton 程序](https://franklinnexus.github.io/ruyiai-profiler-demo/guide/) · [Attention 源码与实测](https://franklinnexus.github.io/ruyiai-profiler-demo/attention/) · [离线分析](#在电脑上分析自己的文件) · [K3 录制](docs/K3_RECORDER.md)
 
-在 K3 上分析 Triton 算子。用同输入对照判断改动能否缩短执行时间，沿线程时间线查找可能的原因，再回到代码验证。**0.5.0rc19** 为独立维护的候选版。
+**0.5.0rc20** 支持用自己的 Python 环境检查 Triton 脚本启动了哪个内核，对照同一算子在两套 CPU 环境中的执行时间。网页只生成命令和回放历史数据，程序在你自己的机器上运行。
+
+## 改了编译器，怎么验证 FlashAttention
+
+1. 在[命令生成页](https://franklinnexus.github.io/ruyiai-profiler-demo/guide/)选「查看实际调用」，填写自己的 Python 和原始脚本。运行生成的命令，打开结果目录里的 `report.html`，核对内核、网格和源码行号。要看中间代码或汇编，请勾选「另存脚本和编译产物」。
+2. 选「对比编译器改动」，保持算子源码不变，填写改动前后的 Python 和相同输入。默认每侧预热 3 次，交替测 12 对同步 CPU 调用，每次校验结果。查看两边的耗时、组件指纹和另录的目标文件。
+3. 在离线工作台导入 `comparison.json`，用 Perfetto 核对逐轮调用。编译接口和启动器的诊断时间单独展示。完整命令、安装和输入要求见[编译器对照指南](docs/COMPILER.md)。
+
+本轮在本机验证了 PyTorch CPU 对照和模拟 Triton 启动接口。真实 K3 编译器改动的收益仍待验证。[单行 Attention 案例](https://franklinnexus.github.io/ruyiai-profiler-demo/attention/)是此前 K3 上改变内核分块的实验。
 
 ## 在浏览器里看两组实测
 
-[矩阵 B 打包](https://franklinnexus.github.io/ruyiai-profiler-demo/#A)和[向量读取](https://franklinnexus.github.io/ruyiai-profiler-demo/#B)都来自 K3 上的 panel32 矩乘。打开链接即可切换实验，逐轮核对耗时，点选线程，或在电脑上用 Perfetto 放大区间。网页回放已有数据，无需登录或接入开发板。
+[矩阵 B 打包](https://franklinnexus.github.io/ruyiai-profiler-demo/#A)和[向量读取](https://franklinnexus.github.io/ruyiai-profiler-demo/#B)都直接调用 K3 上的 panel32 矩乘库，未运行 Triton 内核，所以源码显示 C++ 和汇编。输入为 FP16 的 A[512,2048]、B[2048,256]。打开链接即可逐轮核对耗时、点选线程或用 Perfetto 放大区间。
 
 | 记录 | 改了什么 | 可复查的材料 |
 | --- | --- | --- |
@@ -21,7 +29,7 @@
 
 ## 在电脑上分析自己的文件
 
-需要 Git 和 Python 3.10 或更新版本。离线分析只用 Python 标准库，仓库内含 Perfetto。
+需要 Git 和 Python 3.10 或更新版本。已有克隆在仓库根目录执行 `git pull --ff-only`，然后重新运行 `python run.py`。首次使用请执行下面三行命令。
 
 ~~~bash
 git clone https://github.com/FranklinNexus/ruyiai-profiler.git
@@ -39,6 +47,7 @@ python run.py
 python -m ruyiai_profiler pairs records/A.json
 python -m ruyiai_profiler pairs records/B.json --html report.html
 python -m unittest -v test_offline
+python -m unittest discover -s tests -p "test_compiler*.py"
 ~~~
 
 ## 在 K3 上录制

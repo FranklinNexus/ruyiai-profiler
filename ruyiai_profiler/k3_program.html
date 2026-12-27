@@ -15,6 +15,7 @@
   <nav class="workspace-nav" aria-label="工作区">
     <a href="/collect">录制</a>
     <a href="/program" aria-current="page">分析</a>
+    <a href="/compiler/">编译器对照</a>
   </nav>
 </div></header>
 <main class="shell">
@@ -27,7 +28,7 @@
       <a href="/collect" id="new-recording">录制新命令</a>
       <button id="choose" type="button">导入已有录制</button>
       <input id="phase-file" type="file" accept=".json,application/json" hidden>
-      <button id="choose-phase" type="button" title="循环计时、同输入复测或 K3 矩乘对照 JSON" hidden>导入阶段计时或对照</button>
+      <button id="choose-phase" type="button" title="编译器对照、循环计时、同输入复测或 K3 矩乘对照 JSON" hidden>导入阶段计时或对照</button>
       <button id="phase-export" type="button" hidden>导出报告</button>
       <button id="phase-trace" type="button" hidden>Perfetto ↗</button>
       <button id="back-to-list" type="button" hidden>返回录制列表</button>

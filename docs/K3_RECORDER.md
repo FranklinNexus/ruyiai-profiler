@@ -1,5 +1,7 @@
 # RuyiAI Profiler · 录制并分析自己的 Triton 程序
 
+要分析自己改动的编译器，请使用[两套 Python 环境的对照命令](COMPILER.md)。下面的 SSH 录制页使用固定的 K3 运行环境。
+
 在仓库根目录用 Python 3.10 或更新版本运行 `python run.py`，可以离线查看已有记录。录制时还需 OpenSSH 和[已配置的 K3 账号](K3_BOARD_SETUP.md)。用自己的 SSH 别名替换 MY_K3，再运行 `python -m ruyiai_profiler open --host MY_K3 --collect`。
 
 ## 第一次录制
